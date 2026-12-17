@@ -59,24 +59,32 @@ async function analyse(s){
   if(one.length&&two.length)fine=await ask(T.finePrompt(a,b),[...one,...two])}
  return T.aiResult(s.kind,c,fine,dur);
 }
+/* altijd gewone kleuren (geen HDR-label), 30 beelden per seconde: zo speelt het filmpje in elke browser */
+async function convert(raw,out){
+ const tr=(await run('ffprobe',['-v','error','-select_streams','v:0','-show_entries','stream=color_transfer','-of','csv=p=0',raw])).trim(),base="scale='min(720,iw)':'min(1280,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2,fps=30";
+ const go=vf=>run('ffmpeg',['-v','error','-y','-t','75','-i',raw,'-map','0:v:0','-map','0:a:0?','-vf',vf,'-c:v','libx264','-preset','veryfast','-profile:v','main','-crf','25','-color_primaries','bt709','-color_trc','bt709','-colorspace','bt709','-c:a','aac','-ac','1','-map_metadata','-1','-movflags','+faststart',out]);
+ if(/arib-std-b67|smpte2084/.test(tr))try{return await go(base+',zscale=t=linear:npl=203,format=gbrpf32le,zscale=p=bt709,tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv,format=yuv420p')}catch(e){console.error('hdr',e.message)}
+ return go(base+',format=yuv420p');
+}
 const queue=[];let busy=false;
 async function work(){
  if(busy)return;busy=true;
  while(queue.length){const sid=queue.shift(),s=db.subs.find(x=>x.id===sid);if(!s)continue;
   try{
-   if(s.raw){const raw=path.join(VID,s.raw),out=s.id+'.mp4';
-    await run('ffmpeg',['-v','error','-y','-t','75','-i',raw,'-map','0:v:0','-map','0:a:0?','-vf',"scale='min(720,iw)':'min(1280,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2",'-c:v','libx264','-preset','veryfast','-crf','25','-pix_fmt','yuv420p','-c:a','aac','-ac','1','-map_metadata','-1','-movflags','+faststart',path.join(VID,out)]);
+   if(!s.raw&&s.video&&s.enc!==2){s.raw=s.id+'.old';fs.copyFileSync(path.join(VID,s.video),path.join(VID,s.raw))}
+   if(s.raw){const raw=path.join(VID,s.raw),out=s.id+'-2.mp4';
+    await convert(raw,path.join(VID,out));
     const d=+(await run('ffprobe',['-v','error','-show_entries','format=duration','-of','csv=p=0',path.join(VID,out)]));
     if(!(d>0))throw Error('leeg filmpje');
     if(!db.subs.includes(s)){fs.rmSync(raw,{force:true});fs.rmSync(path.join(VID,out),{force:true});continue}
-    s.dur=d;s.video=out;s.raw=undefined;fs.rmSync(raw,{force:true})}
-  }catch(e){console.error('video',s.id,e.message);s.err='Het filmpje kon niet omgezet worden.';if(s.raw)fs.rmSync(path.join(VID,s.raw),{force:true});s.raw=undefined;s.status='review';save();continue}
-  if(KEY)try{s.ai=await analyse(s);s.err=undefined}catch(e){console.error('ai',s.id,e.message);s.err='De AI kon dit niet beoordelen. Kijk zelf.'}
+    if(s.video&&s.video!==out)fs.rmSync(path.join(VID,s.video),{force:true});s.dur=d;s.video=out;s.enc=2;s.raw=undefined;fs.rmSync(raw,{force:true})}
+  }catch(e){console.error('video',s.id,e.message);s.err='Het filmpje kon niet omgezet worden.';if(s.raw)fs.rmSync(path.join(VID,s.raw),{force:true});s.raw=undefined;if(s.status==='ai')s.status='review';save();continue}
+  if(KEY&&s.status==='ai')try{s.ai=await analyse(s);s.err=undefined}catch(e){console.error('ai',s.id,e.message);s.err='De AI kon dit niet beoordelen. Kijk zelf.'}
   if(s.status==='ai')s.status='review';save();
  }
  busy=false;
 }
-db.subs.filter(s=>s.status==='ai').forEach(s=>queue.push(s.id));work();
+db.subs.filter(s=>s.status==='ai'||(s.video&&s.enc!==2)).forEach(s=>queue.push(s.id));work();
 const rmV=s=>[s.video,s.raw].forEach(v=>v&&fs.rmSync(path.join(VID,v),{force:true}));
 function sweep(){const lim=Date.now()-set().keep*864e5;let c=0;for(const s of db.subs)if(s.video&&s.t<lim&&s.status!=='review'&&s.status!=='ai'){rmV(s);s.video=undefined;c=1}
  for(const k in db.sessions)if(db.sessions[k]<Date.now())delete db.sessions[k];if(c)save()}
