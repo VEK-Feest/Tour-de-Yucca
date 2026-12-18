@@ -37,7 +37,7 @@ const DRINKS=[
  D('troela-icetea','Troela + Ice Tea','col','#955814',{p:1})];
 const DR=Object.fromEntries(DRINKS.map(d=>[d.id,d]));
 const KINDS={
- groen:{n:'Groene trui',s:'Snelste adje',q:'Eén pint van 25 cl, zo snel mogelijk. Klok jezelf en vul je tijd in. Je beste tijd telt.',drinks:DRINKS.filter(d=>d.adje)},
+ groen:{n:'Groene trui',s:'Snelste adje',q:'Meld je aan bij iemand van Feest en doe je adje op de adfundummeter. Je beste tijd telt.',drinks:DRINKS.filter(d=>d.adje)},
  bol:{n:'Bolletjestrui',s:'Drink de cocktailkaart leeg',q:'Elke cocktail geeft punten en telt één keer. Wie de meeste punten heeft, wint.',drinks:DRINKS.filter(d=>d.g==='col')},
  geel:{n:'Gele trui',s:'Meeste consumpties',q:'Elke consumptie telt als één, over de hele Tour.',drinks:DRINKS.filter(d=>d.g==='pint')}};
 const WIT={n:'Schachtentrui',s:'Beste schacht',q:'Een aparte competitie, alleen voor schachten. De schacht met de meeste punten op de cocktailkaart draagt de trui.'};
@@ -69,7 +69,7 @@ function standings(st){
   groen:L.filter(x=>x.best).sort((a,b)=>a.best-b.best||a.bestSub.t-b.bestSub.t).map(row(x=>x.best)),
   bol:bol.map(row(x=>x.bol)),wit:bol.filter(x=>x.r.schacht).map(row(x=>x.bol))};
 }
-/* seconds = door de jury bevestigd, own = zelf ingevuld */
+/* seconds = ingegeven door Feest, own = oude inzendingen waar de renner zelf de tijd invulde */
 const sec=s=>s.seconds||s.own||null;
 const tijd=v=>{const n=Math.round(parseFloat(String(v??'').trim().replace(',','.'))*100)/100;return/^\d{1,3}([.,]\d+)?$/.test(String(v??'').trim())&&n>=.5&&n<=120?n:null};
 
@@ -81,6 +81,7 @@ function tonight(st,rid,now){
 function check(st,rider,kind,drink,now){
  const q=tonight(st,rider.id,now),d=DR[drink];
  if(!KINDS[kind])return'Kies een trui.';
+ if(kind==='groen')return'Voor de groene trui meld je je aan bij iemand van Feest. Je doet je adje op de adfundummeter.';
  if(rider.paused&&rider.paused>now)return'De jury heeft je voor vanavond aan de kant gezet. Morgen mag je weer meedoen.';
  if(!q.set.open)return'De koers ligt even stil. Je kan nu niets insturen.';
  if(d&&!KINDS[kind].drinks.includes(d))return'Dat drankje telt niet voor deze trui.';
@@ -101,9 +102,9 @@ function demo(now){
    if(q<.34){add(i,'groen','bavik',t,{seconds:+(3.4+i*.28+rnd()*2.6).toFixed(2)})}
    else if(q<.62||(i===4&&q<.95)){const c=cols.filter(c=>!subs.some(z=>z.rider==='x-r'+i&&z.drink===c.id));add(i,'bol',pick(c).id,t)}
    else add(i,'geel',pick(beer).id,t);step()}});
- add(2,'groen','bavik',now-9*6e4,{status:'review',own:3.31});
+ add(2,'geel','duvel',now-9*6e4,{status:'review'});
  add(9,'bol','pink-pony',now-5*6e4,{status:'review'});
- add(12,'groen','bavik',now-3*6e4,{status:'review',own:6.3});
+ add(12,'geel','kriek',now-3*6e4,{status:'review'});
  return{riders,subs};
 }
 const api={DRINKS,DR,KINDS,WIT,DEF,load,stageOf,standings,sec,tijd,tonight,check,demo};

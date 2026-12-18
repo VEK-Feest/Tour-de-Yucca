@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="nl"><head><meta charset="utf-8">
 <title>Tour de Yucca</title>
-<meta name="claude:search" content="Tour de Yucca: wielerspel voor een studentencafé met gele, groene, bolletjes- en schachtentrui. Deelnemers klokken hun tijd en sturen filmpjes in, de jury keurt goed in een dashboard en een tv-scherm toont de renners op een geïllustreerde berg. Geel, donkergroen en wit. Ook: drinkspel-klassement, leaderboard, Tour de France-cafécompetitie.">
+<meta name="claude:search" content="Tour de Yucca: wielerspel voor een studentencafé met gele, groene, bolletjes- en schachtentrui. Deelnemers sturen filmpjes in, Feest geeft de adjestijden in, de jury keurt goed in een dashboard en een tv-scherm toont de renners op een geïllustreerde berg. Geel, donkergroen en wit. Ook: drinkspel-klassement, leaderboard, Tour de France-cafécompetitie.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <!--MODE-->
 <style>
@@ -47,7 +47,7 @@ svg{display:block}.jy{flex:none}
 .how{padding-left:22px;display:grid;gap:6px}.pick{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pick label{display:grid;place-items:center;text-align:center;min-height:64px;border-radius:8px;background:var(--d);color:#fff;font-weight:700;padding:8px;cursor:pointer}.pick label+label{background:none;box-shadow:inset 0 0 0 2px var(--d);color:var(--d)}.pick input{position:absolute;opacity:0;width:1px;height:1px}.pick label:focus-within{outline:3px solid #1c6cff}
 #deelnemer video{width:100%;max-height:420px;background:#000;border-radius:10px}
 .bar{height:14px;border-radius:7px;background:#00291b22;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--g)}
-.chr{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}.chr .btn{min-height:64px;font-size:20px}.chr input:not([type=checkbox]):not([type=file]){min-height:64px;font:800 34px/1 var(--h)}
+.rug{background:var(--g);border-radius:10px;padding:16px 18px;display:grid;grid-template-columns:1fr 1fr;gap:12px}.rug b{font:800 56px/1 var(--h);display:block}.how.st{font-size:18px;gap:12px;padding-left:26px}.how.st li::marker{font-weight:800}
 .seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.seg button{border:0;border-radius:8px;padding:8px 0;display:grid;place-items:center;background:#00291b12}.seg button.on{background:var(--d)}
 .rank{list-style:none;padding:0;display:grid}.rank li{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:baseline;padding:10px 4px;border-bottom:1px solid var(--line)}.rank li>b:first-child,.rank .v{font:800 24px/1 var(--h)}.rank li.me{background:var(--y)}.rank small{display:block;font-size:14px}
 .mine{display:grid;gap:8px}.mine>div{display:flex;justify-content:space-between;gap:10px;align-items:center;border-bottom:1px solid var(--line);padding:8px 0}
@@ -69,6 +69,7 @@ svg{display:block}.jy{flex:none}
 .four{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:28px}.four h3{font-size:26px;display:flex;gap:10px;align-items:center}
 .set{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px 28px}.set label{display:grid;gap:4px;align-content:start}.set small{font-weight:400;font-size:14px}.set .ck{display:flex}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--d);color:#fff;padding:12px 20px;border-radius:8px;font-weight:600;z-index:50;max-width:90vw;width:max-content}#toast:empty{display:none}
+.q.zoek button{grid-template-columns:52px 1fr auto}.q.zoek button>b{font:800 28px/1 var(--h)}.kies{display:grid;gap:14px;align-content:start}.kies form{display:grid;gap:14px;max-width:420px}.kies h2{font-size:44px}
 @media(max-width:1000px){.lead{grid-template-columns:1fr 1fr}.rev,.det{grid-template-columns:minmax(0,1fr)}.q{max-height:260px}}@media(max-width:480px){.lead>div{padding:10px;gap:8px}.lead .jy{display:none}}
 </style>
 <section class="view" id="dashboard"><header><img src="logo.png" alt="VEK"><img src="yucca.png" alt="Yucca"><h1>Koersdirectie</h1><a class="home" data-go="start" href="#start">← Overzicht</a><div id="btabs"></div></header><div id="bdemo"></div><div id="bbody"><p>Even laden…</p></div></section>

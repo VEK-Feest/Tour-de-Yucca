@@ -19,8 +19,8 @@ const Store=(()=>{
   const es=()=>{const e=new EventSource('/api/stream');e.onmessage=load;e.onerror=()=>{if(e.readyState===2){setTimeout(es,4000)}}};es();load();setInterval(load,60000);
   const post=async(p,b)=>{let r;try{r=await fetch('/api/'+p,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b||{})})}catch(e){throw Error('Geen verbinding met de server.')}const j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.error||'Er ging iets mis.');await load();return j};
   Object.assign(S,{register:b=>post('register',b),login:b=>post('login',b),leave:()=>post('leave'),adminLogin:pw=>post('admin/login',{pw}),adminLogout:()=>post('admin/logout'),
-   submit:(m,file,prog)=>new Promise((ok,no)=>{const x=new XMLHttpRequest();x.open('POST',`/api/submit?kind=${m.kind}&drink=${m.drink}&sec=${m.sec||''}`);x.upload.onprogress=e=>e.lengthComputable&&prog(e.loaded/e.total);x.onload=()=>{let j={};try{j=JSON.parse(x.responseText)}catch(e){}if(x.status<300){load();ok(j)}else no(Error(j.error||'Versturen mislukt.'))};x.onerror=()=>no(Error('Versturen mislukt. Controleer je verbinding en probeer opnieuw.'));x.setRequestHeader('content-type','application/octet-stream');x.send(file)}),
-   decide:(id,p)=>isDemo(id)?demoDecide(id,p):post('admin/decide',{id,...p}),settings:p=>post('admin/settings',p),pause:(id,on)=>post('admin/pause',{id,on}),schacht:(id,on)=>post('admin/schacht',{id,on}),delSub:id=>isDemo(id)?demoDecide(id,{gone:1}):post('admin/delsub',{id}),delRider:id=>post('admin/delrider',{id}),newPin:id=>post('admin/pin',{id}),
+   submit:(m,file,prog)=>new Promise((ok,no)=>{const x=new XMLHttpRequest();x.open('POST',`/api/submit?kind=${m.kind}&drink=${m.drink}`);x.upload.onprogress=e=>e.lengthComputable&&prog(e.loaded/e.total);x.onload=()=>{let j={};try{j=JSON.parse(x.responseText)}catch(e){}if(x.status<300){load();ok(j)}else no(Error(j.error||'Versturen mislukt.'))};x.onerror=()=>no(Error('Versturen mislukt. Controleer je verbinding en probeer opnieuw.'));x.setRequestHeader('content-type','application/octet-stream');x.send(file)}),
+   adje:(id,sec)=>post('admin/adje',{id,sec}),decide:(id,p)=>isDemo(id)?demoDecide(id,p):post('admin/decide',{id,...p}),settings:p=>post('admin/settings',p),pause:(id,on)=>post('admin/pause',{id,on}),schacht:(id,on)=>post('admin/schacht',{id,on}),delSub:id=>isDemo(id)?demoDecide(id,{gone:1}):post('admin/delsub',{id}),delRider:id=>post('admin/delrider',{id}),newPin:id=>post('admin/pin',{id}),
    video:s=>s.video||s.tv?'/video/'+s.id:''});
  }else{
   raw={riders:[],subs:[],settings:{},admin:true,me:null};let db=null,assets=null;
@@ -42,8 +42,9 @@ const Store=(()=>{
    async submit(m,file,prog){const r=raw.me;const no=T.check(S.state,r,m.kind,m.drink,Date.now());if(no)throw Error(no);
     const id=nid(),url=URL.createObjectURL(file);blobs[id]=url;let video='';
     if(assets&&db){if(file.size>32*1048576)throw Error('In de testversie mag een filmpje maximaal 32 MB zijn. Film korter of in lagere kwaliteit.');prog(.3);const a=await assets.upload(file);video=a.id;prog(.9)}
-    const s={id,rider:r.id,kind:m.kind,drink:m.drink,t:Date.now(),status:'review',tv:!!r.tv,video};if(m.kind==='groen')s.own=m.sec;if(S.state.settings.colDay===m.drink)s.dbl=true;
+    const s={id,rider:r.id,kind:m.kind,drink:m.drink,t:Date.now(),status:'review',tv:!!r.tv,video};if(S.state.settings.colDay===m.drink)s.dbl=true;
     await w('subs',id,s);if(!sub(id)){raw.subs.push(s);emit()}prog(1);return{id}},
+   async adje(rid,sec){const id=nid(),s={id,rider:rid,kind:'groen',drink:'bavik',t:Date.now(),status:'ok',seconds:sec,hand:true};await w('subs',id,s);if(!sub(id)){raw.subs.push(s);emit()}},
    decide:(id,p)=>isDemo(id)?demoDecide(id,p):upd(id,p.status==='review'?{...p,seconds:undefined}:p),
    settings:p=>w('config','main',{...raw.settings,...p}),
    pause:(id,on)=>{let t=Date.now();const k=T.stageOf(t);while(T.stageOf(t)===k)t+=6e5;return w('riders',id,{...raw.riders.find(r=>r.id===id),paused:on?t:0})},

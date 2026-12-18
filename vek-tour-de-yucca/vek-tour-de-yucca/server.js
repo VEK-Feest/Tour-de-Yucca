@@ -90,9 +90,8 @@ async function handle(q,r){
   if(!me)return send(r,401,{error:'Schrijf je eerst in.'});
   const kind=u.searchParams.get('kind'),drink=u.searchParams.get('drink');
   const no=!T.DR[drink]?'Kies een drankje.':T.check({...db,settings:set()},me,kind,drink,now);if(no)return send(r,409,{error:no},{connection:'close'});
-  const own=kind==='groen'?T.tijd(u.searchParams.get('sec')):undefined;if(own===null)return send(r,400,{error:'Vul eerst je tijd in seconden in, bijvoorbeeld 4,25.'},{connection:'close'});
   if(+q.headers['content-length']>MAXB)return send(r,413,{error:'Het filmpje is te groot (max. 150 MB).'},{connection:'close'});
-  const s={id:id(),rider:me.id,kind,drink,t:now,status:'bezig',own,tv:!!me.tv,dbl:set().colDay===drink||undefined};s.raw=s.id+'.raw';
+  const s={id:id(),rider:me.id,kind,drink,t:now,status:'bezig',tv:!!me.tv,dbl:set().colDay===drink||undefined};s.raw=s.id+'.raw';
   const f=path.join(VID,s.raw),w=fs.createWriteStream(f);let n=0,done=0;
   db.subs.push(s);// meteen reserveren: twee uploads tegelijk omzeilen de limiet niet
   const bad=(c,m)=>{if(done)return;done=1;w.destroy();fs.rm(f,{force:true},()=>{});db.subs=db.subs.filter(x=>x!==s);if(!r.headersSent&&!r.destroyed)send(r,c,{error:m},{connection:'close'})};
@@ -133,6 +132,9 @@ async function handle(q,r){
   if(s.status==='bezig')return send(r,409,{error:'Het filmpje wordt nog verwerkt.'});
   const v=+b.seconds;if(s.kind==='groen'&&b.status==='ok'&&!(v>0&&v<120))return send(r,400,{error:'Zet eerst een geldige tijd.'});
   s.status=b.status;s.reason=clean(b.reason,120);s.at=now;if(s.kind==='groen'&&b.status==='ok')s.seconds=+v.toFixed(2);if(b.status==='review')s.seconds=undefined;save();return send(r,200,{})}
+ if(p==='/api/admin/adje'&&x){/* Feest geeft de tijd van de adfundummeter in */
+  const v=T.tijd(b.sec);if(!v)return send(r,400,{error:'Vul een geldige tijd in, bijvoorbeeld 4,25.'});
+  db.subs.push({id:id(),rider:x.id,kind:'groen',drink:'bavik',t:now,status:'ok',seconds:v,hand:true});save();return send(r,200,{})}
  if(p==='/api/admin/delsub'&&s){rmV(s);db.subs=db.subs.filter(y=>y!==s);save();return send(r,200,{})}
  if(p==='/api/admin/schacht'&&x){x.schacht=b.on===true;save();return send(r,200,{})}
  if(p==='/api/admin/pause'&&x){const h=new Date(now);let t=now;if(b.on){t=now;const k=T.stageOf(now);while(T.stageOf(t)===k)t+=6e5}x.paused=b.on?t:0;save();return send(r,200,{})}
